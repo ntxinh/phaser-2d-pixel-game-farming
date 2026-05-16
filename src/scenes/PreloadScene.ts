@@ -49,8 +49,8 @@ export class PreloadScene extends Phaser.Scene {
     });
 
     this.load.spritesheet('cow', 'assets/Animals/cow-sheet.png', {
-      frameWidth: 16,
-      frameHeight: 16,
+      frameWidth: 32,
+      frameHeight: 32,
     });
   }
 

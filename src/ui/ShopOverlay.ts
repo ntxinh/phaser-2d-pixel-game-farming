@@ -55,6 +55,9 @@ export class ShopOverlay {
     CROP_TYPES.forEach((cropType, i) => {
       const crop = CROPS[cropType];
       const y = OY + 88 + i * 52;
+      const icon = scene.add.image(OX + 295, y + 12, 'spring-crops', crop.itemFrame)
+        .setDisplaySize(28, 28);
+      this.container.add(icon);
       const t = scene.add.text(
         OX + 20, y,
         `${crop.name}\nCost:${crop.cost}g  Sell:${crop.sellPrice}g  ${crop.growTime / 1000}s`,

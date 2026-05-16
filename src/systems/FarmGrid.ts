@@ -49,10 +49,11 @@ const GRASS_FRAME = 5;    // tileset_grass row 0, col 5 — interior grass
 const TILLED_FRAME = 17;  // tileset_tiled_watered row 1, col 5 — interior tilled
 const WATERED_FRAME = 77; // tileset_tiled_watered row 6, col 5 — interior watered
 
-// Growth stage columns in spring-crops.png
+// Growth stage columns in spring-crops.png (sheet is 6 cols wide)
+const SHEET_COLS    = 8;
 const STAGE_PLANTED = 0;  // seed
 const STAGE_WATERED = 1;  // sprout
-const STAGE_READY   = 3;  // full grown
+// STAGE_READY is per-crop (radish=3, potato/strawberry=4) — see CROPS[].readyStage
 
 // ─── FarmGrid class ───────────────────────────────────────────────────────────
 
@@ -145,12 +146,12 @@ export class FarmGrid {
     if (hasCrop && tile.cropType) {
       const spriteRow = CROPS[tile.cropType].spriteRow;
       const stage = tile.status === 'ready'
-        ? STAGE_READY
+        ? CROPS[tile.cropType].readyStage
         : tile.status === 'watered'
           ? STAGE_WATERED
           : STAGE_PLANTED;
       cropImg
-        .setFrame(spriteRow * 8 + stage)
+        .setFrame(spriteRow * SHEET_COLS + stage)
         .setVisible(true)
         .setTint(tile.status === 'ready' ? 0xFFFFAA : 0xFFFFFF);
     } else {

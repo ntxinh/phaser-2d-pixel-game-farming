@@ -88,17 +88,14 @@ export class Animals {
   }
 
   private createAnims(scene: Phaser.Scene): void {
-    // baby-chicken: 4 cols × 6 rows. Row 0: idle (frames 0–3), Row 2: walk (frames 8–11)
-    // chicken:      4 cols × 10 rows. Row 0: idle (frames 0–3), Row 2: walk (frames 8–11)
-    // cow:          8 cols × 18 rows. Row 0: idle (frames 0–3), Row 1: walk (frames 8–11)
-    // Verify these frame ranges visually in browser and adjust if wrong.
+    // All sheets: 4 cols. Row 0: idle (frames 0-3), Row 1: walk (frames 4-7), Row 2: eating (8-11)
     const defs: Array<[string, string, number, number]> = [
-      ['baby-chicken-idle', 'baby-chicken', 0,  3],
-      ['baby-chicken-walk', 'baby-chicken', 8,  11],
-      ['chicken-idle',      'chicken',      0,  3],
-      ['chicken-walk',      'chicken',      8,  11],
-      ['cow-idle',          'cow',          0,  3],
-      ['cow-walk',          'cow',          8,  11],
+      ['baby-chicken-idle', 'baby-chicken', 0, 3],
+      ['baby-chicken-walk', 'baby-chicken', 4, 7],
+      ['chicken-idle',      'chicken',      0, 3],
+      ['chicken-walk',      'chicken',      4, 7],
+      ['cow-idle',          'cow',          0, 3],
+      ['cow-walk',          'cow',          4, 7],
     ];
 
     for (const [key, texture, start, end] of defs) {
