@@ -1,0 +1,31 @@
+import { CropType, CROPS } from '../data/crops';
+
+export class Economy {
+  private _gold: number;
+  private _selectedCrop: CropType | null = null;
+
+  constructor(initialGold = 10) {
+    this._gold = initialGold;
+  }
+
+  get gold(): number { return this._gold; }
+  get selectedCrop(): CropType | null { return this._selectedCrop; }
+
+  canAfford(cropType: CropType): boolean {
+    return this._gold >= CROPS[cropType].cost;
+  }
+
+  selectCrop(cropType: CropType): void {
+    this._selectedCrop = cropType;
+  }
+
+  plant(cropType: CropType): boolean {
+    if (!this.canAfford(cropType)) return false;
+    this._gold -= CROPS[cropType].cost;
+    return true;
+  }
+
+  sell(cropType: CropType): void {
+    this._gold += CROPS[cropType].sellPrice;
+  }
+}
