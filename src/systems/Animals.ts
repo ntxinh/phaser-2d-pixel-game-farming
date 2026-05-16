@@ -41,7 +41,7 @@ export class Animals {
       this.animals.push({
         sprite,
         vx: 0, vy: 0,
-        stateTimer: Phaser.Math.Between(1000, 3000),
+        stateTimer: Phaser.Math.Between(500, 2000),
         state: 'idle',
         minX: def.minX, maxX: def.maxX,
         minY: def.minY, maxY: def.maxY,
