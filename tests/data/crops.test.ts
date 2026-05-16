@@ -4,27 +4,30 @@ import { CROPS, CROP_TYPES } from '../../src/data/crops';
 describe('crops', () => {
   it('defines exactly 3 crop types', () => {
     expect(CROP_TYPES).toHaveLength(3);
-    expect(CROP_TYPES).toContain('carrot');
-    expect(CROP_TYPES).toContain('tomato');
-    expect(CROP_TYPES).toContain('corn');
+    expect(CROP_TYPES).toContain('radish');
+    expect(CROP_TYPES).toContain('potato');
+    expect(CROP_TYPES).toContain('strawberry');
   });
 
-  it('carrot costs 1g and sells for 3g in 6s', () => {
-    expect(CROPS.carrot.cost).toBe(1);
-    expect(CROPS.carrot.sellPrice).toBe(3);
-    expect(CROPS.carrot.growTime).toBe(6000);
+  it('radish costs 1g and sells for 3g in 6s', () => {
+    expect(CROPS.radish.cost).toBe(1);
+    expect(CROPS.radish.sellPrice).toBe(3);
+    expect(CROPS.radish.growTime).toBe(6000);
+    expect(CROPS.radish.spriteRow).toBe(0);
   });
 
-  it('tomato costs 2g and sells for 5g in 10s', () => {
-    expect(CROPS.tomato.cost).toBe(2);
-    expect(CROPS.tomato.sellPrice).toBe(5);
-    expect(CROPS.tomato.growTime).toBe(10000);
+  it('potato costs 2g and sells for 5g in 10s', () => {
+    expect(CROPS.potato.cost).toBe(2);
+    expect(CROPS.potato.sellPrice).toBe(5);
+    expect(CROPS.potato.growTime).toBe(10000);
+    expect(CROPS.potato.spriteRow).toBe(1);
   });
 
-  it('corn costs 3g and sells for 8g in 15s', () => {
-    expect(CROPS.corn.cost).toBe(3);
-    expect(CROPS.corn.sellPrice).toBe(8);
-    expect(CROPS.corn.growTime).toBe(15000);
+  it('strawberry costs 3g and sells for 8g in 15s', () => {
+    expect(CROPS.strawberry.cost).toBe(3);
+    expect(CROPS.strawberry.sellPrice).toBe(8);
+    expect(CROPS.strawberry.growTime).toBe(15000);
+    expect(CROPS.strawberry.spriteRow).toBe(2);
   });
 
   it('all crops have positive sell profit margin', () => {

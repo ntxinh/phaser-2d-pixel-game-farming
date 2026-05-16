@@ -14,39 +14,39 @@ describe('Economy', () => {
 
   it('selectCrop sets selectedCrop without costing gold', () => {
     const e = new Economy(10);
-    e.selectCrop('carrot');
-    expect(e.selectedCrop).toBe('carrot');
+    e.selectCrop('radish');
+    expect(e.selectedCrop).toBe('radish');
     expect(e.gold).toBe(10);
   });
 
   it('plant deducts crop cost from gold and returns true', () => {
     const e = new Economy(10);
-    const ok = e.plant('carrot');  // costs 1g
+    const ok = e.plant('radish');  // costs 1g
     expect(ok).toBe(true);
     expect(e.gold).toBe(9);
   });
 
   it('plant returns false and does not deduct if insufficient gold', () => {
     const e = new Economy(0);
-    const ok = e.plant('carrot');
+    const ok = e.plant('radish');
     expect(ok).toBe(false);
     expect(e.gold).toBe(0);
   });
 
   it('canAfford returns true when gold >= cost', () => {
     const e = new Economy(3);
-    expect(e.canAfford('carrot')).toBe(true);  // costs 1
-    expect(e.canAfford('corn')).toBe(true);    // costs 3
+    expect(e.canAfford('radish')).toBe(true);      // costs 1
+    expect(e.canAfford('strawberry')).toBe(true);  // costs 3
   });
 
   it('canAfford returns false when gold < cost', () => {
     const e = new Economy(2);
-    expect(e.canAfford('corn')).toBe(false);   // costs 3
+    expect(e.canAfford('strawberry')).toBe(false);  // costs 3
   });
 
   it('sell adds sell price to gold', () => {
     const e = new Economy(0);
-    e.sell('carrot');  // sells for 3g
+    e.sell('radish');  // sells for 3g
     expect(e.gold).toBe(3);
   });
 });

@@ -11,9 +11,9 @@ describe('interactTile', () => {
 
   it('tilled + selected seed → planted with that crop', () => {
     const tile: TileState = { status: 'tilled', cropType: null };
-    const { tile: next, action } = interactTile(tile, 'carrot');
+    const { tile: next, action } = interactTile(tile, 'radish');
     expect(next.status).toBe('planted');
-    expect(next.cropType).toBe('carrot');
+    expect(next.cropType).toBe('radish');
     expect(action).toBe('planted');
   });
 
@@ -25,24 +25,24 @@ describe('interactTile', () => {
   });
 
   it('planted → watered, cropType preserved', () => {
-    const tile: TileState = { status: 'planted', cropType: 'tomato' };
+    const tile: TileState = { status: 'planted', cropType: 'potato' };
     const { tile: next, action } = interactTile(tile, null);
     expect(next.status).toBe('watered');
-    expect(next.cropType).toBe('tomato');
+    expect(next.cropType).toBe('potato');
     expect(action).toBe('watered');
   });
 
   it('watered → no action (timer running)', () => {
-    const tile: TileState = { status: 'watered', cropType: 'corn' };
+    const tile: TileState = { status: 'watered', cropType: 'strawberry' };
     const { action } = interactTile(tile, null);
     expect(action).toBe('none');
   });
 
   it('ready → harvested, tile resets to empty, soldCropType returned', () => {
-    const tile: TileState = { status: 'ready', cropType: 'corn' };
+    const tile: TileState = { status: 'ready', cropType: 'strawberry' };
     const { tile: next, action, soldCropType } = interactTile(tile, null);
     expect(action).toBe('harvested');
-    expect(soldCropType).toBe('corn');
+    expect(soldCropType).toBe('strawberry');
     expect(next.status).toBe('empty');
     expect(next.cropType).toBeNull();
   });

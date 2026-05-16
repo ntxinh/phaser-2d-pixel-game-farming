@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { CropManager } from '../../src/systems/CropManager';
 
-// Capture the timer callback so we can fire it manually in tests
 let capturedCallback: (() => void) | null = null;
 const mockTimer = { remove: vi.fn() };
 
@@ -22,7 +21,7 @@ describe('CropManager', () => {
 
   it('reports tile as growing after startTimer', () => {
     const mgr = new CropManager(mockScene, vi.fn());
-    mgr.startTimer(2, 3, 'carrot');
+    mgr.startTimer(2, 3, 'radish');
     expect(mgr.isGrowing(2, 3)).toBe(true);
   });
 
@@ -34,21 +33,21 @@ describe('CropManager', () => {
   it('calls onReady with correct col/row when timer fires', () => {
     const onReady = vi.fn();
     const mgr = new CropManager(mockScene, onReady);
-    mgr.startTimer(1, 4, 'tomato');
+    mgr.startTimer(1, 4, 'potato');
     capturedCallback!();
     expect(onReady).toHaveBeenCalledWith(1, 4);
   });
 
   it('tile no longer growing after timer fires', () => {
     const mgr = new CropManager(mockScene, vi.fn());
-    mgr.startTimer(0, 0, 'corn');
+    mgr.startTimer(0, 0, 'strawberry');
     capturedCallback!();
     expect(mgr.isGrowing(0, 0)).toBe(false);
   });
 
   it('cancelTimer removes timer and tile no longer growing', () => {
     const mgr = new CropManager(mockScene, vi.fn());
-    mgr.startTimer(1, 1, 'carrot');
+    mgr.startTimer(1, 1, 'radish');
     mgr.cancelTimer(1, 1);
     expect(mgr.isGrowing(1, 1)).toBe(false);
     expect(mockTimer.remove).toHaveBeenCalledTimes(1);
@@ -56,9 +55,8 @@ describe('CropManager', () => {
 
   it('startTimer on already-growing tile cancels old timer first', () => {
     const mgr = new CropManager(mockScene, vi.fn());
-    mgr.startTimer(0, 0, 'carrot');
-    mgr.startTimer(0, 0, 'tomato');
-    // remove called once for the first timer
+    mgr.startTimer(0, 0, 'radish');
+    mgr.startTimer(0, 0, 'potato');
     expect(mockTimer.remove).toHaveBeenCalledTimes(1);
     expect(mgr.isGrowing(0, 0)).toBe(true);
   });
