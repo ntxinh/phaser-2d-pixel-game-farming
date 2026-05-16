@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 export type Facing = 'up' | 'down' | 'left' | 'right';
 
 const SPEED = 80;
-const COLS = 7;  // columns in character.png spritesheet
+const COLS = 7;
 
 export class Player {
   readonly sprite: Phaser.Physics.Arcade.Sprite;
@@ -15,6 +15,7 @@ export class Player {
     right: Phaser.Input.Keyboard.Key;
   };
   private _facing: Facing = 'down';
+  private _isAnimating = false;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     this.sprite = scene.physics.add.sprite(x, y, 'character');
@@ -37,13 +38,25 @@ export class Player {
   get facing(): Facing { return this._facing; }
   get x(): number { return this.sprite.x; }
   get y(): number { return this.sprite.y; }
+  get isAnimating(): boolean { return this._isAnimating; }
+
+  playAction(animKey: string, onComplete: () => void): void {
+    this._isAnimating = true;
+    this.sprite.setVelocity(0, 0);
+    this.sprite
+      .play(animKey, true)
+      .once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+        this._isAnimating = false;
+        onComplete();
+        this.sprite.play(`idle-${this._facing}`, true);
+      });
+  }
 
   private createAnims(scene: Phaser.Scene): void {
-    // character.png rows (0-indexed). User spec rows are 1-indexed:
-    // row 1=idle-down, row 2=walk-down, row 3=idle-up, row 4=walk-up,
-    // row 5=idle-right, row 6=walk-right, row 7=idle-left, row 8=walk-left
+    // character.png rows (0-indexed). 1-indexed per asset spec:
+    // rows 1–8: idle + walk (4 dirs). rows 10–17: watering + action (4 dirs each).
     const defs: Array<[string, number, number, number, number]> = [
-      // [key, sheetRow, firstFrame, lastFrame, repeat]
+      // Movement animations
       ['idle-down',  0, 0, 3, -1],
       ['walk-down',  1, 0, 6, -1],
       ['idle-up',    2, 0, 3, -1],
@@ -52,6 +65,16 @@ export class Player {
       ['walk-right', 5, 0, 6, -1],
       ['idle-left',  6, 0, 3, -1],
       ['walk-left',  7, 0, 6, -1],
+      // Watering animations (row 10=up,11=down,12=right,13=left → 0-idx 9,10,11,12)
+      ['water-up',    9,  0, 6, 0],
+      ['water-down',  10, 0, 6, 0],
+      ['water-right', 11, 0, 6, 0],
+      ['water-left',  12, 0, 6, 0],
+      // Action animations — till, plant, harvest (row 14=down,15=right,16=left,17=up → 0-idx 13,14,15,16)
+      ['action-down',  13, 0, 6, 0],
+      ['action-right', 14, 0, 6, 0],
+      ['action-left',  15, 0, 6, 0],
+      ['action-up',    16, 0, 6, 0],
     ];
 
     for (const [key, sheetRow, start, end, repeat] of defs) {
@@ -69,6 +92,8 @@ export class Player {
   }
 
   update(): void {
+    if (this._isAnimating) return;
+
     const up    = this.cursors.up.isDown    || this.wasd.up.isDown;
     const down  = this.cursors.down.isDown  || this.wasd.down.isDown;
     const left  = this.cursors.left.isDown  || this.wasd.left.isDown;
