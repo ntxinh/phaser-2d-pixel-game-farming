@@ -22,6 +22,36 @@ export class PreloadScene extends Phaser.Scene {
       frameWidth: 32,
       frameHeight: 32,
     });
+
+    this.load.spritesheet('tileset_grass', 'assets/Tilesets/tileset_grass.png', {
+      frameWidth: 16,
+      frameHeight: 16,
+    });
+
+    this.load.spritesheet('tileset_tiled_watered', 'assets/Tilesets/tileset_tiled_watered.png', {
+      frameWidth: 16,
+      frameHeight: 16,
+    });
+
+    this.load.spritesheet('spring-crops', 'assets/Crops/spring-crops.png', {
+      frameWidth: 16,
+      frameHeight: 16,
+    });
+
+    this.load.spritesheet('baby-chicken', 'assets/Animals/baby-chicken-sheet.png', {
+      frameWidth: 16,
+      frameHeight: 16,
+    });
+
+    this.load.spritesheet('chicken', 'assets/Animals/chicken-sheet.png', {
+      frameWidth: 16,
+      frameHeight: 16,
+    });
+
+    this.load.spritesheet('cow', 'assets/Animals/cow-sheet.png', {
+      frameWidth: 16,
+      frameHeight: 16,
+    });
   }
 
   create(): void {
