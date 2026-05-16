@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CropType } from '../data/crops';
+import { CropType, CROPS } from '../data/crops';
 
 // ─── Pure tile logic (no Phaser dependency) ───────────────────────────────────
 
@@ -43,28 +43,51 @@ export const TILE_SIZE = 48;
 export const GRID_OFFSET_X = 128;
 export const GRID_OFFSET_Y = 96;
 
-// ─── Tile colors ──────────────────────────────────────────────────────────────
+// ─── Tileset frame indices (verify visually in browser, adjust if wrong) ──────
 
-const TILE_COLORS: Record<TileStatus, number> = {
-  empty:   0x7A5C2E,
-  tilled:  0x5A3A1A,
-  planted: 0x8B6914,
-  watered: 0x3D2B0F,
-  ready:   0x6B8E23,
-};
+const GRASS_FRAME = 5;    // tileset_grass row 0, col 5 — interior grass
+const TILLED_FRAME = 17;  // tileset_tiled_watered row 1, col 5 — interior tilled
+const WATERED_FRAME = 77; // tileset_tiled_watered row 6, col 5 — interior watered
+
+// Growth stage columns in spring-crops.png
+const STAGE_PLANTED = 0;  // seed
+const STAGE_WATERED = 1;  // sprout
+const STAGE_READY   = 3;  // full grown
 
 // ─── FarmGrid class ───────────────────────────────────────────────────────────
 
 export class FarmGrid {
   private tiles: TileState[][];
-  private graphics: Phaser.GameObjects.Graphics;
+  private tileImages: Phaser.GameObjects.Image[][];
+  private cropImages: Phaser.GameObjects.Image[][];
 
   constructor(scene: Phaser.Scene) {
     this.tiles = Array.from({ length: GRID_ROWS }, () =>
       Array.from({ length: GRID_COLS }, (): TileState => ({ status: 'empty', cropType: null }))
     );
-    this.graphics = scene.add.graphics();
-    this.redraw();
+
+    // Tile background sprites
+    this.tileImages = Array.from({ length: GRID_ROWS }, (_, row) =>
+      Array.from({ length: GRID_COLS }, (_, col) => {
+        const x = GRID_OFFSET_X + col * TILE_SIZE + TILE_SIZE / 2;
+        const y = GRID_OFFSET_Y + row * TILE_SIZE + TILE_SIZE / 2;
+        return scene.add.image(x, y, 'tileset_grass', GRASS_FRAME)
+          .setDisplaySize(TILE_SIZE, TILE_SIZE)
+          .setDepth(1);
+      })
+    );
+
+    // Crop overlay sprites (hidden by default)
+    this.cropImages = Array.from({ length: GRID_ROWS }, (_, row) =>
+      Array.from({ length: GRID_COLS }, (_, col) => {
+        const x = GRID_OFFSET_X + col * TILE_SIZE + TILE_SIZE / 2;
+        const y = GRID_OFFSET_Y + row * TILE_SIZE + TILE_SIZE / 2;
+        return scene.add.image(x, y, 'spring-crops', 0)
+          .setDisplaySize(TILE_SIZE, TILE_SIZE)
+          .setDepth(2)
+          .setVisible(false);
+      })
+    );
   }
 
   getTileAt(col: number, row: number): TileState | null {
@@ -75,7 +98,7 @@ export class FarmGrid {
   setTileAt(col: number, row: number, tile: TileState): void {
     if (col < 0 || col >= GRID_COLS || row < 0 || row >= GRID_ROWS) return;
     this.tiles[row][col] = tile;
-    this.redraw();
+    this.updateTileSprites(col, row, tile);
   }
 
   worldToGrid(wx: number, wy: number): { col: number; row: number } | null {
@@ -100,28 +123,38 @@ export class FarmGrid {
     return this.worldToGrid(playerX + dx, playerY + dy);
   }
 
-  private redraw(): void {
-    this.graphics.clear();
+  private updateTileSprites(col: number, row: number, tile: TileState): void {
+    const tileImg = this.tileImages[row][col];
+    const cropImg = this.cropImages[row][col];
 
-    for (let row = 0; row < GRID_ROWS; row++) {
-      for (let col = 0; col < GRID_COLS; col++) {
-        const x = GRID_OFFSET_X + col * TILE_SIZE;
-        const y = GRID_OFFSET_Y + row * TILE_SIZE;
-        const tile = this.tiles[row][col];
+    // Background tile texture
+    if (tile.status === 'empty') {
+      tileImg.setTexture('tileset_grass', GRASS_FRAME);
+    } else {
+      const frame = (tile.status === 'watered' || tile.status === 'ready')
+        ? WATERED_FRAME
+        : TILLED_FRAME;
+      tileImg.setTexture('tileset_tiled_watered', frame);
+    }
 
-        this.graphics.fillStyle(TILE_COLORS[tile.status]);
-        this.graphics.fillRect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+    // Crop sprite
+    const hasCrop = tile.cropType !== null
+      && tile.status !== 'empty'
+      && tile.status !== 'tilled';
 
-        // Border
-        this.graphics.lineStyle(1, 0x222222, 1);
-        this.graphics.strokeRect(x, y, TILE_SIZE, TILE_SIZE);
-
-        // Gold glow for ready tiles
-        if (tile.status === 'ready') {
-          this.graphics.lineStyle(2, 0xFFD700, 1);
-          this.graphics.strokeRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-        }
-      }
+    if (hasCrop && tile.cropType) {
+      const spriteRow = CROPS[tile.cropType].spriteRow;
+      const stage = tile.status === 'ready'
+        ? STAGE_READY
+        : tile.status === 'watered'
+          ? STAGE_WATERED
+          : STAGE_PLANTED;
+      cropImg
+        .setFrame(spriteRow * 8 + stage)
+        .setVisible(true)
+        .setTint(tile.status === 'ready' ? 0xFFFFAA : 0xFFFFFF);
+    } else {
+      cropImg.setVisible(false).clearTint();
     }
   }
 }
