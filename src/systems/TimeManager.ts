@@ -6,7 +6,7 @@ export type TimeEvent =
   | { type: 'phase-changed';  phase: DayPhase }
   | { type: 'season-changed'; season: Season };
 
-const DAY_DURATION_MS = 300_000;
+export const DAY_DURATION_MS = 300_000;
 const NIGHT_START_RATIO = 0.6;
 const DAYS_PER_SEASON = 7;
 const SEASONS: Season[] = ['spring', 'summer', 'fall', 'winter'];
@@ -16,7 +16,7 @@ export class TimeManager {
   season: Season = 'spring';
   phase: DayPhase = 'day';
   totalDays = 1;
-  private elapsed = 0;
+  elapsed = 0;
 
   update(delta: number): TimeEvent[] {
     delta = Math.min(delta, DAY_DURATION_MS - 1);
@@ -47,5 +47,13 @@ export class TimeManager {
     }
 
     return events;
+  }
+
+  restore(state: { day: number; season: Season; phase: DayPhase; elapsed: number; totalDays: number }): void {
+    this.day = state.day;
+    this.season = state.season;
+    this.phase = state.phase;
+    this.elapsed = state.elapsed;
+    this.totalDays = state.totalDays;
   }
 }
