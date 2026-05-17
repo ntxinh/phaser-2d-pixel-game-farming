@@ -52,6 +52,23 @@ export class PreloadScene extends Phaser.Scene {
       frameWidth: 32,
       frameHeight: 32,
     });
+
+    // Music (OGG preferred, MP3 fallback for Safari)
+    this.load.audio('music-menu',  ['assets/audio/music-menu.ogg',  'assets/audio/music-menu.mp3']);
+    this.load.audio('music-day',   ['assets/audio/music-day.ogg',   'assets/audio/music-day.mp3']);
+    this.load.audio('music-night', ['assets/audio/music-night.ogg', 'assets/audio/music-night.mp3']);
+
+    // SFX
+    this.load.audio('sfx-till',          'assets/audio/sfx-till.ogg');
+    this.load.audio('sfx-plant',         'assets/audio/sfx-plant.ogg');
+    this.load.audio('sfx-water',         'assets/audio/sfx-water.ogg');
+    this.load.audio('sfx-harvest',       'assets/audio/sfx-harvest.ogg');
+    this.load.audio('sfx-shop-open',     'assets/audio/sfx-shop-open.ogg');
+    this.load.audio('sfx-shop-close',    'assets/audio/sfx-shop-close.ogg');
+    this.load.audio('sfx-buy',           'assets/audio/sfx-buy.ogg');
+    this.load.audio('sfx-crop-ready',    'assets/audio/sfx-crop-ready.ogg');
+    this.load.audio('sfx-day-night',     'assets/audio/sfx-day-night.ogg');
+    this.load.audio('sfx-season-change', 'assets/audio/sfx-season-change.ogg');
   }
 
   create(): void {
