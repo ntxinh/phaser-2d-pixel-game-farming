@@ -1,63 +1,100 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { CropManager } from '../../src/systems/CropManager';
 
-let capturedCallback: (() => void) | null = null;
-const mockTimer = { remove: vi.fn() };
+// Each addEvent call gets its own timer so remove counts are per-event
+interface CapturedEvent {
+  callback: () => void;
+  timer: { remove: ReturnType<typeof vi.fn> };
+}
+let events: CapturedEvent[] = [];
 
 const mockScene = {
   time: {
     addEvent: vi.fn().mockImplementation(({ callback }: { callback: () => void }) => {
-      capturedCallback = callback;
-      return mockTimer;
+      const timer = { remove: vi.fn(), getRemaining: vi.fn().mockReturnValue(5000) };
+      events.push({ callback, timer });
+      return timer;
     }),
   },
 } as unknown as Phaser.Scene;
 
+// Growth event counts per crop type:
+//   radish:           totalIntervals=2 → 1 intermediate + 1 final = 2 events
+//   potato/strawberry: totalIntervals=3 → 2 intermediate + 1 final = 3 events
+
 describe('CropManager', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    capturedCallback = null;
+    events = [];
   });
 
   it('reports tile as growing after startTimer', () => {
-    const mgr = new CropManager(mockScene, vi.fn());
+    const mgr = new CropManager(mockScene, vi.fn(), vi.fn());
     mgr.startTimer(2, 3, 'radish');
     expect(mgr.isGrowing(2, 3)).toBe(true);
   });
 
   it('reports tile not growing before startTimer', () => {
-    const mgr = new CropManager(mockScene, vi.fn());
+    const mgr = new CropManager(mockScene, vi.fn(), vi.fn());
     expect(mgr.isGrowing(0, 0)).toBe(false);
   });
 
-  it('calls onReady with correct col/row when timer fires', () => {
+  it('calls onReady with correct col/row when final growth timer fires', () => {
     const onReady = vi.fn();
-    const mgr = new CropManager(mockScene, onReady);
-    mgr.startTimer(1, 4, 'potato');
-    capturedCallback!();
+    const mgr = new CropManager(mockScene, onReady, vi.fn());
+    mgr.startTimer(1, 4, 'potato');  // 3 growth events; final is events[2]
+    events[2].callback();
     expect(onReady).toHaveBeenCalledWith(1, 4);
   });
 
-  it('tile no longer growing after timer fires', () => {
-    const mgr = new CropManager(mockScene, vi.fn());
-    mgr.startTimer(0, 0, 'strawberry');
-    capturedCallback!();
+  it('tile no longer growing after final growth timer fires', () => {
+    const mgr = new CropManager(mockScene, vi.fn(), vi.fn());
+    mgr.startTimer(0, 0, 'strawberry');  // 3 growth events; final is events[2]
+    events[2].callback();
     expect(mgr.isGrowing(0, 0)).toBe(false);
   });
 
-  it('cancelTimer removes timer and tile no longer growing', () => {
-    const mgr = new CropManager(mockScene, vi.fn());
-    mgr.startTimer(1, 1, 'radish');
+  it('cancelTimer removes all growth stage timers', () => {
+    const mgr = new CropManager(mockScene, vi.fn(), vi.fn());
+    mgr.startTimer(1, 1, 'radish');  // 2 growth events
     mgr.cancelTimer(1, 1);
     expect(mgr.isGrowing(1, 1)).toBe(false);
-    expect(mockTimer.remove).toHaveBeenCalledTimes(1);
+    expect(events[0].timer.remove).toHaveBeenCalledTimes(1);
+    expect(events[1].timer.remove).toHaveBeenCalledTimes(1);
   });
 
-  it('startTimer on already-growing tile cancels old timer first', () => {
-    const mgr = new CropManager(mockScene, vi.fn());
-    mgr.startTimer(0, 0, 'radish');
+  it('getGrowingEntries returns cropType and remaining for each growing tile', () => {
+    const mgr = new CropManager(mockScene, vi.fn(), vi.fn());
+    mgr.startTimer(1, 2, 'radish');
     mgr.startTimer(0, 0, 'potato');
-    expect(mockTimer.remove).toHaveBeenCalledTimes(1);
+    const entries = mgr.getGrowingEntries();
+    expect(entries).toHaveLength(2);
+    const radish = entries.find(e => e.cropType === 'radish')!;
+    expect(radish.col).toBe(1);
+    expect(radish.row).toBe(2);
+    expect(radish.remaining).toBe(5000);
+  });
+
+  it('getGrowingEntries excludes tile after onReady fires', () => {
+    const mgr = new CropManager(mockScene, vi.fn(), vi.fn());
+    mgr.startTimer(0, 0, 'radish');  // 2 events; final is events[1]
+    events[1].callback();
+    expect(mgr.getGrowingEntries()).toHaveLength(0);
+  });
+
+  it('getGrowingEntries excludes cancelled tile', () => {
+    const mgr = new CropManager(mockScene, vi.fn(), vi.fn());
+    mgr.startTimer(0, 0, 'strawberry');
+    mgr.cancelTimer(0, 0);
+    expect(mgr.getGrowingEntries()).toHaveLength(0);
+  });
+
+  it('startTimer on already-growing tile cancels old timers first', () => {
+    const mgr = new CropManager(mockScene, vi.fn(), vi.fn());
+    mgr.startTimer(0, 0, 'radish');   // 2 growth events (indices 0,1)
+    mgr.startTimer(0, 0, 'potato');   // cancels events 0,1; creates 3 new (indices 2,3,4)
+    expect(events[0].timer.remove).toHaveBeenCalledTimes(1);
+    expect(events[1].timer.remove).toHaveBeenCalledTimes(1);
     expect(mgr.isGrowing(0, 0)).toBe(true);
   });
 });

@@ -49,11 +49,11 @@ const GRASS_FRAME = 5;    // tileset_grass row 0, col 5 — interior grass
 const TILLED_FRAME = 17;  // tileset_tiled_watered row 1, col 5 — interior tilled
 const WATERED_FRAME = 77; // tileset_tiled_watered row 6, col 5 — interior watered
 
-// Growth stage columns in spring-crops.png (sheet is 6 cols wide)
+// Growth stage columns in spring-crops.png
 const SHEET_COLS    = 8;
-const STAGE_PLANTED = 0;  // seed
-const STAGE_WATERED = 1;  // sprout
-// STAGE_READY is per-crop (radish=3, potato/strawberry=4) — see CROPS[].readyStage
+const STAGE_PLANTED = 0;  // seed (col 0), shown when planted but not yet watered
+// watered initial frame = CROPS[type].startStage (col 2); intermediate frames via setCropStageAt
+// ready frame = CROPS[type].readyStage
 
 // ─── FarmGrid class ───────────────────────────────────────────────────────────
 
@@ -102,6 +102,14 @@ export class FarmGrid {
     this.updateTileSprites(col, row, tile);
   }
 
+  setCropStageAt(col: number, row: number, stage: number): void {
+    if (col < 0 || col >= GRID_COLS || row < 0 || row >= GRID_ROWS) return;
+    const tile = this.tiles[row][col];
+    if (!tile.cropType) return;
+    const cropImg = this.cropImages[row][col];
+    cropImg.setFrame(CROPS[tile.cropType].spriteRow * SHEET_COLS + stage);
+  }
+
   worldToGrid(wx: number, wy: number): { col: number; row: number } | null {
     const col = Math.floor((wx - GRID_OFFSET_X) / TILE_SIZE);
     const row = Math.floor((wy - GRID_OFFSET_Y) / TILE_SIZE);
@@ -144,14 +152,14 @@ export class FarmGrid {
       && tile.status !== 'tilled';
 
     if (hasCrop && tile.cropType) {
-      const spriteRow = CROPS[tile.cropType].spriteRow;
+      const cfg = CROPS[tile.cropType];
       const stage = tile.status === 'ready'
-        ? CROPS[tile.cropType].readyStage
+        ? cfg.readyStage
         : tile.status === 'watered'
-          ? STAGE_WATERED
+          ? cfg.startStage
           : STAGE_PLANTED;
       cropImg
-        .setFrame(spriteRow * SHEET_COLS + stage)
+        .setFrame(cfg.spriteRow * SHEET_COLS + stage)
         .setVisible(true)
         .setTint(tile.status === 'ready' ? 0xFFFFAA : 0xFFFFFF);
     } else {

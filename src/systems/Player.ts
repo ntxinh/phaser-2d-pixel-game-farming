@@ -60,29 +60,29 @@ export class Player {
   private createAnims(scene: Phaser.Scene): void {
     // character.png rows (0-indexed). 1-indexed per asset spec:
     // rows 1–8: idle + walk (4 dirs). rows 10–17: watering + action (4 dirs each).
-    const defs: Array<[string, number, number, number, number]> = [
+    const defs: Array<[string, number, number, number, number, number]> = [
       // Movement: idle=2 frames, walk=6 frames (rows 1-8, 0-indexed 0-7)
-      ['idle-down',  0, 0, 1, -1],
-      ['walk-down',  1, 0, 5, -1],
-      ['idle-up',    2, 0, 1, -1],
-      ['walk-up',    3, 0, 5, -1],
-      ['idle-right', 4, 0, 1, -1],
-      ['walk-right', 5, 0, 5, -1],
-      ['idle-left',  6, 0, 1, -1],
-      ['walk-left',  7, 0, 5, -1],
+      ['idle-down',  0, 0, 1, -1, 3],
+      ['walk-down',  1, 0, 5, -1, 8],
+      ['idle-up',    2, 0, 1, -1, 3],
+      ['walk-up',    3, 0, 5, -1, 8],
+      ['idle-right', 4, 0, 1, -1, 3],
+      ['walk-right', 5, 0, 5, -1, 8],
+      ['idle-left',  6, 0, 1, -1, 3],
+      ['walk-left',  7, 0, 5, -1, 8],
       // Watering: 5 frames each (rows 10-13, 0-indexed 9-12)
-      ['water-up',    9,  0, 4, 0],
-      ['water-down',  10, 0, 4, 0],
-      ['water-right', 11, 0, 4, 0],
-      ['water-left',  12, 0, 4, 0],
+      ['water-up',    9,  0, 4, 0, 8],
+      ['water-down',  10, 0, 4, 0, 8],
+      ['water-right', 11, 0, 4, 0, 8],
+      ['water-left',  12, 0, 4, 0, 8],
       // Action (till/plant/harvest): rows 14-17 (0-indexed 13-16); row 16=action-up has 6 frames
-      ['action-down',  13, 0, 6, 0],
-      ['action-right', 14, 0, 6, 0],
-      ['action-left',  15, 0, 6, 0],
-      ['action-up',    16, 0, 5, 0],
+      ['action-down',  13, 0, 6, 0, 8],
+      ['action-right', 14, 0, 6, 0, 8],
+      ['action-left',  15, 0, 6, 0, 8],
+      ['action-up',    16, 0, 5, 0, 8],
     ];
 
-    for (const [key, sheetRow, start, end, repeat] of defs) {
+    for (const [key, sheetRow, start, end, repeat, frameRate] of defs) {
       if (scene.anims.exists(key)) continue;
       scene.anims.create({
         key,
@@ -90,7 +90,7 @@ export class Player {
           start: sheetRow * COLS + start,
           end:   sheetRow * COLS + end,
         }),
-        frameRate: 8,
+        frameRate,
         repeat,
       });
     }

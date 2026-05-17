@@ -6,8 +6,10 @@ import { GameOverScene } from './scenes/GameOverScene';
 
 new Phaser.Game({
   type: Phaser.AUTO,
-  width: 640,
-  height: 480,
+  scale: {
+    mode: Phaser.Scale.RESIZE,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+  },
   backgroundColor: '#1a1a2e',
   physics: {
     default: 'arcade',

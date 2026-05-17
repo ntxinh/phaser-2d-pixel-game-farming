@@ -12,6 +12,7 @@ import { CropManager } from '../systems/CropManager';
 import { Economy } from '../systems/Economy';
 import { Animals } from '../systems/Animals';
 import { HUD } from '../ui/HUD';
+import { TimerHUD } from '../ui/TimerHUD';
 import { ShopOverlay } from '../ui/ShopOverlay';
 import { CropType } from '../data/crops';
 
@@ -40,6 +41,7 @@ export class GameScene extends Phaser.Scene {
   private economy!: Economy;
   private animals!: Animals;
   private hud!: HUD;
+  private timerHUD!: TimerHUD;
   private shop: ShopOverlay | null = null;
   private keyE!: Phaser.Input.Keyboard.Key;
   private keyB!: Phaser.Input.Keyboard.Key;
@@ -67,13 +69,19 @@ export class GameScene extends Phaser.Scene {
     this.economy = new Economy(10);
     this.farmGrid = new FarmGrid(this);
 
-    this.cropManager = new CropManager(this, (col, row) => {
-      const tile = this.farmGrid.getTileAt(col, row);
-      if (tile) {
-        this.farmGrid.setTileAt(col, row, { ...tile, status: 'ready' });
-        this.updateHint();
-      }
-    });
+    this.cropManager = new CropManager(
+      this,
+      (col, row) => {
+        const tile = this.farmGrid.getTileAt(col, row);
+        if (tile) {
+          this.farmGrid.setTileAt(col, row, { ...tile, status: 'ready' });
+          this.updateHint();
+        }
+      },
+      (col, row, stage) => {
+        this.farmGrid.setCropStageAt(col, row, stage);
+      },
+    );
 
     const playerStartX = GRID_OFFSET_X + (GRID_COLS * TILE_SIZE) / 2;
     const playerStartY = GRID_OFFSET_Y - TILE_SIZE;
@@ -84,6 +92,7 @@ export class GameScene extends Phaser.Scene {
     this.hud = new HUD(this);
     this.hud.updateGold(this.economy.gold);
     this.hud.updateSeed(this.economy.selectedCrop);
+    this.timerHUD = new TimerHUD(this);
 
     const kb = this.input.keyboard!;
     this.keyE = kb.addKey(Phaser.Input.Keyboard.KeyCodes.E);
@@ -94,6 +103,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
+    this.timerHUD.update(this.cropManager.getGrowingEntries());
+
     if (this.shop) {
       this.shop.update();
       return;
