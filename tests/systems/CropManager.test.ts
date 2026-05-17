@@ -120,3 +120,75 @@ describe('CropManager', () => {
     expect(events[1].delay).toBeCloseTo(6000);
   });
 });
+
+describe('CropManager wilt timers', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    events = [];
+  });
+
+  it('startWiltTimer registers a timer with DAY_DURATION_MS delay', () => {
+    const mgr = new CropManager(mockScene, vi.fn(), vi.fn(), vi.fn());
+    mgr.startWiltTimer(1, 2);
+    const wiltEvt = events.find(e => e.delay === 300_000);
+    expect(wiltEvt).toBeDefined();
+  });
+
+  it('startWiltTimer callback calls onWilt with col and row', () => {
+    const onWilt = vi.fn();
+    const mgr = new CropManager(mockScene, vi.fn(), vi.fn(), onWilt);
+    mgr.startWiltTimer(1, 2);
+    const wiltEvt = events.find(e => e.delay === 300_000)!;
+    wiltEvt.callback();
+    expect(onWilt).toHaveBeenCalledWith(1, 2);
+  });
+
+  it('cancelWiltTimer removes the timer and prevents onWilt', () => {
+    const onWilt = vi.fn();
+    const mgr = new CropManager(mockScene, vi.fn(), vi.fn(), onWilt);
+    mgr.startWiltTimer(0, 0);
+    const wiltEvt = events.find(e => e.delay === 300_000)!;
+    mgr.cancelWiltTimer(0, 0);
+    expect(wiltEvt.timer.remove).toHaveBeenCalled();
+  });
+
+  it('startTimer cancels existing wilt timer for that tile', () => {
+    const mgr = new CropManager(mockScene, vi.fn(), vi.fn(), vi.fn());
+    mgr.startWiltTimer(0, 0);
+    const wiltEvt = events.find(e => e.delay === 300_000)!;
+    mgr.startTimer(0, 0, 'radish');
+    expect(wiltEvt.timer.remove).toHaveBeenCalled();
+  });
+
+  it('getWiltEntries returns entry for each wilt timer', () => {
+    const mgr = new CropManager(mockScene, vi.fn(), vi.fn(), vi.fn());
+    mgr.startWiltTimer(1, 2);
+    mgr.startWiltTimer(3, 4);
+    const entries = mgr.getWiltEntries();
+    expect(entries).toHaveLength(2);
+    expect(entries.map(e => `${e.col},${e.row}`)).toContain('1,2');
+    expect(entries.map(e => `${e.col},${e.row}`)).toContain('3,4');
+  });
+
+  it('restoreTimer makes tile grow and fires onReady after remaining ms', () => {
+    const onReady = vi.fn();
+    const mgr = new CropManager(mockScene, onReady, vi.fn(), vi.fn());
+    mgr.restoreTimer(2, 3, 'radish', 3000);
+    expect(mgr.isGrowing(2, 3)).toBe(true);
+    // radish totalIntervals=2 → events[0] intermediate, events[1] final
+    const finalEvt = events[events.length - 1];
+    expect(finalEvt.delay).toBe(3000);
+    finalEvt.callback();
+    expect(onReady).toHaveBeenCalledWith(2, 3);
+  });
+
+  it('restoreWiltTimer fires onWilt after remaining ms', () => {
+    const onWilt = vi.fn();
+    const mgr = new CropManager(mockScene, vi.fn(), vi.fn(), onWilt);
+    mgr.restoreWiltTimer(1, 1, 50000);
+    const wiltEvt = events.find(e => e.delay === 50000)!;
+    expect(wiltEvt).toBeDefined();
+    wiltEvt.callback();
+    expect(onWilt).toHaveBeenCalledWith(1, 1);
+  });
+});
