@@ -11,16 +11,14 @@ import {
 import { CropManager } from '../systems/CropManager';
 import { Economy } from '../systems/Economy';
 import { Animals } from '../systems/Animals';
+import { TimeManager, Season, DayPhase } from '../systems/TimeManager';
 import { HUD } from '../ui/HUD';
 import { TimerHUD } from '../ui/TimerHUD';
 import { ShopOverlay } from '../ui/ShopOverlay';
 import { CropType } from '../data/crops';
 
-// Grass background frame from tileset_grass.png (verify visually, adjust if wrong)
 const GRASS_BG_FRAME = 5;
 
-// Decoration sprite frames from tileset_grass.png rows 12–15
-// Adjust these if the wrong sprites appear in the browser
 const DECO_FRAMES = [144, 145, 146, 157, 158, 168, 169, 180, 181, 183];
 
 const DECO_POSITIONS = [
@@ -34,12 +32,23 @@ const DECO_POSITIONS = [
   { x: 480, y: 50  },
 ];
 
+const SEASON_TINTS: Record<Season, number> = {
+  spring: 0xffffff,
+  summer: 0xffeecc,
+  fall:   0xffcc88,
+  winter: 0xccddff,
+};
+
 export class GameScene extends Phaser.Scene {
   private player!: Player;
   private farmGrid!: FarmGrid;
   private cropManager!: CropManager;
   private economy!: Economy;
   private animals!: Animals;
+  private timeManager!: TimeManager;
+  private grassBg!: Phaser.GameObjects.TileSprite;
+  private decoImages: Phaser.GameObjects.Image[] = [];
+  private nightOverlay!: Phaser.GameObjects.Rectangle;
   private hud!: HUD;
   private timerHUD!: TimerHUD;
   private shop: ShopOverlay | null = null;
@@ -52,18 +61,18 @@ export class GameScene extends Phaser.Scene {
   create(): void {
     const { width, height } = this.scale;
 
-    // Grass TileSprite background — tiles a 16×16 frame across the canvas at 3× scale (48px per tile)
-    this.add.tileSprite(0, 0, width, height, 'tileset_grass', GRASS_BG_FRAME)
+    this.grassBg = this.add.tileSprite(0, 0, width, height, 'tileset_grass', GRASS_BG_FRAME)
       .setOrigin(0, 0)
       .setTileScale(3, 3)
       .setDepth(0);
 
-    // Scatter decoration sprites in grass area (outside farm bounds)
+    this.decoImages = [];
     DECO_POSITIONS.forEach((pos, i) => {
       const frame = DECO_FRAMES[i % DECO_FRAMES.length];
-      this.add.image(pos.x, pos.y, 'tileset_grass', frame)
+      const img = this.add.image(pos.x, pos.y, 'tileset_grass', frame)
         .setDisplaySize(48, 48)
         .setDepth(3);
+      this.decoImages.push(img);
     });
 
     this.economy = new Economy(10);
@@ -89,10 +98,21 @@ export class GameScene extends Phaser.Scene {
 
     this.animals = new Animals(this);
 
+    this.timeManager = new TimeManager();
+
+    this.nightOverlay = this.add.rectangle(0, 0, width, height, 0x000000)
+      .setOrigin(0, 0)
+      .setAlpha(0)
+      .setDepth(20);
+
     this.hud = new HUD(this);
     this.hud.updateGold(this.economy.gold);
     this.hud.updateSeed(this.economy.selectedCrop);
     this.timerHUD = new TimerHUD(this);
+
+    this.registerTimeEvents();
+    this.applySeasonModifiers(this.timeManager.season);
+    this.hud.updateTime(this.timeManager.day, this.timeManager.season, this.timeManager.phase);
 
     const kb = this.input.keyboard!;
     this.keyE = kb.addKey(Phaser.Input.Keyboard.KeyCodes.E);
@@ -105,6 +125,9 @@ export class GameScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     this.timerHUD.update(this.cropManager.getGrowingEntries());
 
+    const timeEvents = this.timeManager.update(delta);
+    timeEvents.forEach(e => this.events.emit(e.type, e));
+
     if (this.shop) {
       this.shop.update();
       return;
@@ -114,7 +137,6 @@ export class GameScene extends Phaser.Scene {
     this.animals.update(delta);
     this.updateHint();
 
-    // Block interaction while player action animation is playing
     if (Phaser.Input.Keyboard.JustDown(this.keyE) && !this.player.isAnimating) {
       this.handleInteract();
     }
@@ -126,6 +148,30 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  private registerTimeEvents(): void {
+    this.events.on('phase-changed', ({ phase }: { phase: DayPhase }) => {
+      this.nightOverlay.setAlpha(phase === 'night' ? 0.45 : 0);
+      this.animals.setSleeping(phase === 'night');
+      this.hud.updateTime(this.timeManager.day, this.timeManager.season, phase);
+    });
+
+    this.events.on('season-changed', ({ season }: { season: Season }) => {
+      this.applySeasonModifiers(season);
+    });
+
+    this.events.on('day-changed', ({ day, season }: { day: number; season: Season }) => {
+      this.hud.updateTime(day, season, this.timeManager.phase);
+    });
+  }
+
+  private applySeasonModifiers(season: Season): void {
+    this.cropManager.setGrowthMultiplier(season === 'summer' ? 0.75 : 1);
+    this.economy.setSellMultiplier(season === 'spring' ? 1.25 : 1);
+    const tint = SEASON_TINTS[season];
+    this.grassBg.setTint(tint);
+    this.decoImages.forEach(img => img.setTint(tint));
+  }
+
   private handleInteract(): void {
     const pos = this.farmGrid.getFacedTile(this.player.x, this.player.y, this.player.facing);
     if (!pos) return;
@@ -135,7 +181,6 @@ export class GameScene extends Phaser.Scene {
 
     const selectedCrop = this.economy.selectedCrop;
 
-    // Immediate no-ops (no animation)
     if (tile.status === 'watered') return;
     if (tile.status === 'tilled' && !selectedCrop) {
       this.hud.updateHint('No seed — press B to shop');
@@ -145,8 +190,11 @@ export class GameScene extends Phaser.Scene {
       this.hud.updateHint("Can't afford seed!");
       return;
     }
+    if (tile.status === 'tilled' && selectedCrop && this.timeManager.season === 'winter') {
+      this.hud.updateHint("Can't plant in winter");
+      return;
+    }
 
-    // Watering uses water-{facing} animation; all other actions use action-{facing}
     const animKey = tile.status === 'planted'
       ? `water-${this.player.facing}`
       : `action-${this.player.facing}`;
@@ -185,7 +233,7 @@ export class GameScene extends Phaser.Scene {
 
     const hints: Partial<Record<string, string>> = {
       empty:   '[E] Till',
-      tilled:  '[E] Plant',
+      tilled:  this.timeManager.season === 'winter' ? "Can't plant in winter" : '[E] Plant',
       planted: '[E] Water',
       watered: 'Growing...',
       ready:   '[E] Harvest',
