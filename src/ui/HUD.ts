@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { CropType } from '../data/crops';
+import { Season, DayPhase } from '../systems/TimeManager';
 
 const FONT = { fontFamily: "'Press Start 2P'", fontSize: '10px', color: '#ffffff' };
 
@@ -7,6 +8,7 @@ export class HUD {
   private goldText: Phaser.GameObjects.Text;
   private seedText: Phaser.GameObjects.Text;
   private hintText: Phaser.GameObjects.Text;
+  private timeText: Phaser.GameObjects.Text;
 
   constructor(scene: Phaser.Scene) {
     const W = scene.scale.width;
@@ -23,13 +25,18 @@ export class HUD {
       .setScrollFactor(0)
       .setDepth(10);
 
+    this.timeText = scene.add
+      .text(W / 2, 12, 'SPRING DAY 1 [DAY]', { ...FONT, align: 'center' })
+      .setOrigin(0.5, 0)
+      .setScrollFactor(0)
+      .setDepth(10);
+
     this.hintText = scene.add
       .text(W / 2, H - 28, '', { ...FONT, align: 'center' })
       .setOrigin(0.5, 0)
       .setScrollFactor(0)
       .setDepth(10);
 
-    // Static shop hint
     scene.add
       .text(W - 12, H - 28, '[B] Shop', { ...FONT, align: 'right' })
       .setOrigin(1, 0)
@@ -47,5 +54,9 @@ export class HUD {
 
   updateHint(hint: string): void {
     this.hintText.setText(hint);
+  }
+
+  updateTime(day: number, season: Season, phase: DayPhase): void {
+    this.timeText.setText(`${season.toUpperCase()} DAY ${day} [${phase.toUpperCase()}]`);
   }
 }
