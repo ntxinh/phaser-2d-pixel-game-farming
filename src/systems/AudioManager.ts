@@ -11,11 +11,12 @@ export class AudioManager {
   private switchMusic(key: string): void {
     const old = this.currentMusic;
     if (old) {
+      this.scene.tweens.killTweensOf(old as any);
       this.scene.tweens.add({
         targets: old as any,
         volume: 0,
         duration: 1000,
-        onComplete: () => old.stop(),
+        onComplete: () => { old.destroy(); },
       });
     }
     const track = this.scene.sound.add(key, { loop: true, volume: 0 });
