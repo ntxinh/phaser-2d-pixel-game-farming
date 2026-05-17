@@ -8,7 +8,7 @@ export interface GrowingEntry {
   col: number;
   row: number;
   cropType: CropType;
-  remaining: number; // ms until ready
+  remaining: number;
 }
 
 export class CropManager {
@@ -17,6 +17,7 @@ export class CropManager {
   private cropTypes: Map<string, CropType> = new Map();
   private onReady: CropReadyCallback;
   private onStageUpdate: CropStageCallback;
+  private growthMultiplier = 1;
 
   constructor(scene: Phaser.Scene, onReady: CropReadyCallback, onStageUpdate: CropStageCallback) {
     this.scene = scene;
@@ -28,12 +29,17 @@ export class CropManager {
     return `${col},${row}`;
   }
 
+  setGrowthMultiplier(n: number): void {
+    this.growthMultiplier = n;
+  }
+
   startTimer(col: number, row: number, cropType: CropType): void {
     this.cancelTimer(col, row);
     const k = this.key(col, row);
     const { startStage, readyStage, growTime } = CROPS[cropType];
+    const scaledGrowTime = growTime * this.growthMultiplier;
     const totalIntervals = readyStage - startStage;
-    const intervalDelay = growTime / totalIntervals;
+    const intervalDelay = scaledGrowTime / totalIntervals;
     const events: Phaser.Time.TimerEvent[] = [];
 
     for (let i = 1; i < totalIntervals; i++) {
@@ -45,7 +51,7 @@ export class CropManager {
     }
 
     events.push(this.scene.time.addEvent({
-      delay: growTime,
+      delay: scaledGrowTime,
       callback: () => {
         this.timers.delete(k);
         this.cropTypes.delete(k);

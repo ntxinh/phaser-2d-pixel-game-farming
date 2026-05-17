@@ -3,16 +3,17 @@ import { CropManager } from '../../src/systems/CropManager';
 
 // Each addEvent call gets its own timer so remove counts are per-event
 interface CapturedEvent {
+  delay: number;
   callback: () => void;
-  timer: { remove: ReturnType<typeof vi.fn> };
+  timer: { remove: ReturnType<typeof vi.fn>; getRemaining: ReturnType<typeof vi.fn> };
 }
 let events: CapturedEvent[] = [];
 
 const mockScene = {
   time: {
-    addEvent: vi.fn().mockImplementation(({ callback }: { callback: () => void }) => {
+    addEvent: vi.fn().mockImplementation(({ delay, callback }: { delay: number; callback: () => void }) => {
       const timer = { remove: vi.fn(), getRemaining: vi.fn().mockReturnValue(5000) };
-      events.push({ callback, timer });
+      events.push({ delay, callback, timer });
       return timer;
     }),
   },
@@ -96,5 +97,26 @@ describe('CropManager', () => {
     expect(events[0].timer.remove).toHaveBeenCalledTimes(1);
     expect(events[1].timer.remove).toHaveBeenCalledTimes(1);
     expect(mgr.isGrowing(0, 0)).toBe(true);
+  });
+
+  it('setGrowthMultiplier(0.75) scales timer delays for new timers', () => {
+    const mgr = new CropManager(mockScene, vi.fn(), vi.fn());
+    mgr.setGrowthMultiplier(0.75);
+    mgr.startTimer(0, 0, 'radish');
+    // radish: growTime=6000, totalIntervals=2, scaledGrowTime=4500
+    // events[0]: intermediate delay = 4500/2 * 1 = 2250
+    // events[1]: final delay = 4500
+    expect(events[0].delay).toBeCloseTo(2250);
+    expect(events[1].delay).toBeCloseTo(4500);
+  });
+
+  it('setGrowthMultiplier(1) preserves default delays', () => {
+    const mgr = new CropManager(mockScene, vi.fn(), vi.fn());
+    mgr.setGrowthMultiplier(1);
+    mgr.startTimer(0, 0, 'radish');
+    // radish: growTime=6000, totalIntervals=2
+    // events[0]: 3000, events[1]: 6000
+    expect(events[0].delay).toBeCloseTo(3000);
+    expect(events[1].delay).toBeCloseTo(6000);
   });
 });
