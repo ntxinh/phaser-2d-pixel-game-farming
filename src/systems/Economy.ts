@@ -33,4 +33,13 @@ export class Economy {
   setSellMultiplier(n: number): void {
     this._sellMultiplier = n;
   }
+
+  addGold(n: number): void {
+    this._gold += n;
+  }
+
+  restore(gold: number, selectedCrop: CropType | null): void {
+    this._gold = gold;
+    this._selectedCrop = selectedCrop;
+  }
 }

@@ -71,4 +71,31 @@ describe('Economy', () => {
     e.sell('radish');  // base: 3g
     expect(e.gold).toBe(3);
   });
+
+  it('addGold increases gold by given amount', () => {
+    const e = new Economy(10);
+    e.addGold(5);
+    expect(e.gold).toBe(15);
+  });
+
+  it('addGold with 0 leaves gold unchanged', () => {
+    const e = new Economy(10);
+    e.addGold(0);
+    expect(e.gold).toBe(10);
+  });
+
+  it('restore sets gold and selectedCrop directly', () => {
+    const e = new Economy(0);
+    e.restore(42, 'radish');
+    expect(e.gold).toBe(42);
+    expect(e.selectedCrop).toBe('radish');
+  });
+
+  it('restore with null selectedCrop clears it', () => {
+    const e = new Economy(10);
+    e.selectCrop('potato');
+    e.restore(5, null);
+    expect(e.selectedCrop).toBeNull();
+    expect(e.gold).toBe(5);
+  });
 });
