@@ -3,6 +3,7 @@ import { CropType, CROPS } from '../data/crops';
 export class Economy {
   private _gold: number;
   private _selectedCrop: CropType | null = null;
+  private _sellMultiplier = 1;
 
   constructor(initialGold = 10) {
     this._gold = initialGold;
@@ -26,6 +27,10 @@ export class Economy {
   }
 
   sell(cropType: CropType): void {
-    this._gold += CROPS[cropType].sellPrice;
+    this._gold += Math.round(CROPS[cropType].sellPrice * this._sellMultiplier);
+  }
+
+  setSellMultiplier(n: number): void {
+    this._sellMultiplier = n;
   }
 }

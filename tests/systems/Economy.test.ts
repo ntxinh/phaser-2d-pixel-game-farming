@@ -49,4 +49,26 @@ describe('Economy', () => {
     e.sell('radish');  // sells for 3g
     expect(e.gold).toBe(3);
   });
+
+  it('setSellMultiplier(1.25) multiplies gold earned on sell (rounded)', () => {
+    const e = new Economy(0);
+    e.setSellMultiplier(1.25);
+    e.sell('radish');  // base: 3g × 1.25 = 3.75 → Math.round → 4g
+    expect(e.gold).toBe(4);
+  });
+
+  it('setSellMultiplier(1.25) applies to all crop types', () => {
+    const e = new Economy(0);
+    e.setSellMultiplier(1.25);
+    e.sell('potato');  // base: 5g × 1.25 = 6.25 → Math.round → 6g
+    expect(e.gold).toBe(6);
+  });
+
+  it('setSellMultiplier(1) restores default sell price', () => {
+    const e = new Economy(0);
+    e.setSellMultiplier(1.25);
+    e.setSellMultiplier(1);
+    e.sell('radish');  // base: 3g
+    expect(e.gold).toBe(3);
+  });
 });
