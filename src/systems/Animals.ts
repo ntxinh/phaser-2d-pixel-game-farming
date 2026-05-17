@@ -27,6 +27,7 @@ const ANIMAL_DEFS: Array<{
 
 export class Animals {
   private animals: AnimalData[] = [];
+  private sleeping = false;
 
   constructor(scene: Phaser.Scene) {
     this.createAnims(scene);
@@ -49,7 +50,21 @@ export class Animals {
     }
   }
 
+  setSleeping(sleeping: boolean): void {
+    this.sleeping = sleeping;
+    if (sleeping) {
+      for (const animal of this.animals) {
+        animal.state = 'idle';
+        animal.vx = 0;
+        animal.vy = 0;
+        animal.sprite.play(`${animal.sprite.texture.key}-idle`, true);
+      }
+    }
+  }
+
   update(delta: number): void {
+    if (this.sleeping) return;
+
     for (const animal of this.animals) {
       animal.stateTimer -= delta;
 
@@ -57,7 +72,6 @@ export class Animals {
         animal.sprite.x += animal.vx * delta / 1000;
         animal.sprite.y += animal.vy * delta / 1000;
 
-        // Bounce off area bounds
         if (animal.sprite.x < animal.minX || animal.sprite.x > animal.maxX) {
           animal.vx *= -1;
           animal.sprite.x = Phaser.Math.Clamp(animal.sprite.x, animal.minX, animal.maxX);
@@ -88,7 +102,6 @@ export class Animals {
   }
 
   private createAnims(scene: Phaser.Scene): void {
-    // All sheets: 4 cols. Row 0: idle (frames 0-3), Row 1: walk (frames 4-7), Row 2: eating (8-11)
     const defs: Array<[string, string, number, number]> = [
       ['baby-chicken-idle', 'baby-chicken', 0, 3],
       ['baby-chicken-walk', 'baby-chicken', 4, 7],
