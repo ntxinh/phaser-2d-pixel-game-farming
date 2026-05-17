@@ -52,6 +52,7 @@ export class AudioManager {
   playCropReady(): void          { this.scene.sound.play('sfx-crop-ready'); }
   playDayNightTransition(): void { this.scene.sound.play('sfx-day-night'); }
   playSeasonChange(): void       { this.scene.sound.play('sfx-season-change'); }
+  playPet(): void { this.scene.sound.play('sfx-pet'); }
 
   stop(): void {
     if (this.fadingTrack) {

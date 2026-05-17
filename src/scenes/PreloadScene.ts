@@ -69,6 +69,7 @@ export class PreloadScene extends Phaser.Scene {
     this.load.audio('sfx-crop-ready',    'assets/audio/sfx-crop-ready.ogg');
     this.load.audio('sfx-day-night',     'assets/audio/sfx-day-night.ogg');
     this.load.audio('sfx-season-change', 'assets/audio/sfx-season-change.ogg');
+    this.load.audio('sfx-pet', 'assets/audio/sfx-pet.ogg');
   }
 
   create(): void {
