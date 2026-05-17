@@ -17,10 +17,12 @@ export class ShopOverlay {
   private keyEsc: Phaser.Input.Keyboard.Key;
   private economy: Economy;
   private onClose: () => void;
+  private onBuy?: () => void;
 
-  constructor(scene: Phaser.Scene, economy: Economy, onClose: () => void) {
+  constructor(scene: Phaser.Scene, economy: Economy, onClose: () => void, onBuy?: () => void) {
     this.economy = economy;
     this.onClose = onClose;
+    this.onBuy = onBuy;
 
     const kb = scene.input.keyboard!;
     this.keyUp    = kb.addKey(Phaser.Input.Keyboard.KeyCodes.UP);
@@ -93,6 +95,7 @@ export class ShopOverlay {
     }
     if (Phaser.Input.Keyboard.JustDown(this.keyEnter)) {
       this.economy.selectCrop(CROP_TYPES[this.selectedIndex]);
+      this.onBuy?.();
       this.destroy();
     }
     if (Phaser.Input.Keyboard.JustDown(this.keyEsc)) {
