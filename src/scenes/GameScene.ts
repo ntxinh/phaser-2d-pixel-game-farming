@@ -7,6 +7,7 @@ import {
   GRID_OFFSET_Y,
   TILE_SIZE,
   GRID_COLS,
+  GRID_ROWS,
 } from '../systems/FarmGrid';
 import { CropManager } from '../systems/CropManager';
 import { Economy } from '../systems/Economy';
@@ -92,6 +93,13 @@ export class GameScene extends Phaser.Scene {
       },
       (col, row, stage) => {
         this.farmGrid.setCropStageAt(col, row, stage);
+      },
+      (col, row) => {
+        const tile = this.farmGrid.getTileAt(col, row);
+        if (tile) {
+          this.farmGrid.setTileAt(col, row, { status: 'wilted', cropType: tile.cropType });
+          this.updateHint();
+        }
       },
     );
 
@@ -233,6 +241,7 @@ export class GameScene extends Phaser.Scene {
 
     if (action === 'planted' && next.cropType) {
       this.economy.plant(next.cropType);
+      this.cropManager.startWiltTimer(col, row);
       this.hud.updateGold(this.economy.gold);
     }
     if (action === 'watered' && next.cropType) {
@@ -257,6 +266,7 @@ export class GameScene extends Phaser.Scene {
       planted: '[E] Water',
       watered: 'Growing...',
       ready:   '[E] Harvest',
+      wilted:  '[E] Clear',
     };
     this.hud.updateHint(hints[tile.status] ?? '');
   }
