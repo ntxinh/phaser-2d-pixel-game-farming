@@ -18,6 +18,7 @@ import { HUD } from '../ui/HUD';
 import { TimerHUD } from '../ui/TimerHUD';
 import { ShopOverlay } from '../ui/ShopOverlay';
 import { CropType } from '../data/crops';
+import { SaveManager, SaveData } from '../systems/SaveManager';
 
 const GRASS_BG_FRAME = 5;
 
@@ -58,6 +59,8 @@ export class GameScene extends Phaser.Scene {
   private keyE!: Phaser.Input.Keyboard.Key;
   private keyB!: Phaser.Input.Keyboard.Key;
   private keyG!: Phaser.Input.Keyboard.Key;
+  private saveManager = new SaveManager();
+  private keyS!: Phaser.Input.Keyboard.Key;
 
   constructor() { super('GameScene'); }
 
@@ -133,8 +136,14 @@ export class GameScene extends Phaser.Scene {
     this.keyE = kb.addKey(Phaser.Input.Keyboard.KeyCodes.E);
     this.keyB = kb.addKey(Phaser.Input.Keyboard.KeyCodes.B);
     this.keyG = kb.addKey(Phaser.Input.Keyboard.KeyCodes.G);
+    this.keyS = kb.addKey(Phaser.Input.Keyboard.KeyCodes.S);
 
     this.physics.world.setBounds(0, 0, width, height);
+
+    const saved = this.saveManager.load();
+    if (saved) {
+      this.restoreFromSave(saved);
+    }
   }
 
   update(_time: number, delta: number): void {
@@ -153,13 +162,27 @@ export class GameScene extends Phaser.Scene {
     this.updateHint();
 
     if (Phaser.Input.Keyboard.JustDown(this.keyE) && !this.player.isAnimating) {
-      this.handleInteract();
+      const animalIdx = this.animals.getAnimalAt(this.player.x, this.player.y);
+      if (animalIdx !== null) {
+        const reward = this.animals.pet(animalIdx);
+        this.economy.addGold(reward.gold);
+        this.hud.updateGold(this.economy.gold);
+        const sprite = this.animals.getAnimalSprite(animalIdx);
+        this.hud.showReward(sprite.x, sprite.y, reward.label);
+        this.audioManager.playPet();
+      } else {
+        this.handleInteract();
+      }
     }
     if (Phaser.Input.Keyboard.JustDown(this.keyB)) {
       this.openShop();
     }
     if (Phaser.Input.Keyboard.JustDown(this.keyG)) {
       this.scene.start('GameOverScene');
+    }
+    if (Phaser.Input.Keyboard.JustDown(this.keyS)) {
+      this.saveManager.save(this.buildSaveData());
+      this.hud.showSaved();
     }
   }
 
@@ -183,6 +206,16 @@ export class GameScene extends Phaser.Scene {
 
     this.events.on('day-changed', ({ day, season }: { day: number; season: Season }) => {
       this.hud.updateTime(day, season, this.timeManager.phase);
+      for (let row = 0; row < GRID_ROWS; row++) {
+        for (let col = 0; col < GRID_COLS; col++) {
+          const tile = this.farmGrid.getTileAt(col, row);
+          if (tile?.status === 'ready') {
+            this.farmGrid.setTileAt(col, row, { status: 'wilted', cropType: tile.cropType });
+          }
+        }
+      }
+      this.animals.resetPetCooldowns();
+      this.saveManager.save(this.buildSaveData());
     });
   }
 
@@ -269,6 +302,52 @@ export class GameScene extends Phaser.Scene {
       wilted:  '[E] Clear',
     };
     this.hud.updateHint(hints[tile.status] ?? '');
+  }
+
+  private buildSaveData(): SaveData {
+    return {
+      version: 1,
+      economy: { gold: this.economy.gold, selectedCrop: this.economy.selectedCrop },
+      grid: Array.from({ length: GRID_ROWS }, (_, row) =>
+        Array.from({ length: GRID_COLS }, (_, col) => this.farmGrid.getTileAt(col, row)!),
+      ),
+      crops: this.cropManager.getGrowingEntries(),
+      wiltEntries: this.cropManager.getWiltEntries(),
+      time: {
+        day: this.timeManager.day,
+        season: this.timeManager.season,
+        phase: this.timeManager.phase,
+        elapsed: this.timeManager.elapsed,
+        totalDays: this.timeManager.totalDays,
+      },
+      animalCooldowns: this.animals.getPetCooldowns(),
+    };
+  }
+
+  private restoreFromSave(saved: SaveData): void {
+    this.economy.restore(saved.economy.gold, saved.economy.selectedCrop);
+
+    for (let row = 0; row < GRID_ROWS; row++) {
+      for (let col = 0; col < GRID_COLS; col++) {
+        this.farmGrid.setTileAt(col, row, saved.grid[row][col]);
+      }
+    }
+
+    for (const entry of saved.crops) {
+      this.cropManager.restoreTimer(entry.col, entry.row, entry.cropType, entry.remaining);
+    }
+    for (const entry of saved.wiltEntries) {
+      this.cropManager.restoreWiltTimer(entry.col, entry.row, entry.remaining);
+    }
+
+    this.timeManager.restore(saved.time);
+    this.animals.restorePetCooldowns(saved.animalCooldowns);
+
+    this.hud.updateGold(this.economy.gold);
+    this.hud.updateSeed(this.economy.selectedCrop);
+    this.hud.updateTime(this.timeManager.day, this.timeManager.season, this.timeManager.phase);
+    this.nightOverlay.setAlpha(this.timeManager.phase === 'night' ? 0.45 : 0);
+    this.applySeasonModifiers(this.timeManager.season);
   }
 
   private openShop(): void {
