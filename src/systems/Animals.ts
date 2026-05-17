@@ -12,6 +12,11 @@ interface AnimalData {
   maxY: number;
 }
 
+export interface AnimalReward {
+  gold: number;
+  label: string;
+}
+
 const ANIMAL_SPEED = 30;
 
 const ANIMAL_DEFS: Array<{
@@ -25,9 +30,38 @@ const ANIMAL_DEFS: Array<{
   { key: 'cow',          x: 575, y: 240, minX: 520, maxX: 630, minY: 80,  maxY: 380 },
 ];
 
+const ANIMAL_REWARDS: Record<string, AnimalReward> = {
+  'chicken':      { gold: 2, label: '+\u{1F95A} +2g' },
+  'baby-chicken': { gold: 1, label: '+\u{1F95A} +1g' },
+  'cow':          { gold: 3, label: '+\u{1F95B} +3g' },
+};
+
+export function findNearestAnimal(
+  positions: { x: number; y: number }[],
+  px: number,
+  py: number,
+  cooldowns: boolean[],
+  radius: number,
+): number | null {
+  let bestIdx: number | null = null;
+  let bestDist = Infinity;
+  for (let i = 0; i < positions.length; i++) {
+    if (cooldowns[i]) continue;
+    const dx = positions[i].x - px;
+    const dy = positions[i].y - py;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist <= radius && dist < bestDist) {
+      bestDist = dist;
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
+}
+
 export class Animals {
   private animals: AnimalData[] = [];
   private sleeping = false;
+  private petCooldowns: boolean[] = [];
 
   constructor(scene: Phaser.Scene) {
     this.createAnims(scene);
@@ -48,6 +82,38 @@ export class Animals {
         minY: def.minY, maxY: def.maxY,
       });
     }
+
+    this.petCooldowns = new Array(ANIMAL_DEFS.length).fill(false);
+  }
+
+  getAnimalAt(px: number, py: number, radius = 60): number | null {
+    const positions = this.animals.map(a => ({ x: a.sprite.x, y: a.sprite.y }));
+    return findNearestAnimal(positions, px, py, this.petCooldowns, radius);
+  }
+
+  pet(index: number): AnimalReward {
+    this.petCooldowns[index] = true;
+    const sprite = this.animals[index].sprite;
+    const key = sprite.texture.key;
+    sprite.setTint(0xffffff);
+    sprite.scene.time.delayedCall(200, () => sprite.clearTint());
+    return ANIMAL_REWARDS[key] ?? { gold: 1, label: '+1g' };
+  }
+
+  getAnimalSprite(index: number): Phaser.GameObjects.Sprite {
+    return this.animals[index].sprite;
+  }
+
+  getPetCooldowns(): boolean[] {
+    return [...this.petCooldowns];
+  }
+
+  resetPetCooldowns(): void {
+    this.petCooldowns.fill(false);
+  }
+
+  restorePetCooldowns(cooldowns: boolean[]): void {
+    this.petCooldowns = [...cooldowns];
   }
 
   setSleeping(sleeping: boolean): void {
