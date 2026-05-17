@@ -12,6 +12,7 @@ import { CropManager } from '../systems/CropManager';
 import { Economy } from '../systems/Economy';
 import { Animals } from '../systems/Animals';
 import { TimeManager, Season, DayPhase } from '../systems/TimeManager';
+import { AudioManager } from '../systems/AudioManager';
 import { HUD } from '../ui/HUD';
 import { TimerHUD } from '../ui/TimerHUD';
 import { ShopOverlay } from '../ui/ShopOverlay';
@@ -46,6 +47,7 @@ export class GameScene extends Phaser.Scene {
   private economy!: Economy;
   private animals!: Animals;
   private timeManager!: TimeManager;
+  private audioManager!: AudioManager;
   private grassBg!: Phaser.GameObjects.TileSprite;
   private decoImages: Phaser.GameObjects.Image[] = [];
   private nightOverlay!: Phaser.GameObjects.Rectangle;
@@ -84,6 +86,7 @@ export class GameScene extends Phaser.Scene {
         const tile = this.farmGrid.getTileAt(col, row);
         if (tile) {
           this.farmGrid.setTileAt(col, row, { ...tile, status: 'ready' });
+          this.audioManager.playCropReady();
           this.updateHint();
         }
       },
@@ -99,6 +102,7 @@ export class GameScene extends Phaser.Scene {
     this.animals = new Animals(this);
 
     this.timeManager = new TimeManager();
+    this.audioManager = new AudioManager(this);
 
     this.nightOverlay = this.add.rectangle(0, 0, width, height, 0x000000)
       .setOrigin(0, 0)
@@ -113,6 +117,9 @@ export class GameScene extends Phaser.Scene {
     this.registerTimeEvents();
     this.applySeasonModifiers(this.timeManager.season);
     this.hud.updateTime(this.timeManager.day, this.timeManager.season, this.timeManager.phase);
+
+    this.audioManager.playDay();
+    this.events.once('shutdown', () => this.audioManager.stop());
 
     const kb = this.input.keyboard!;
     this.keyE = kb.addKey(Phaser.Input.Keyboard.KeyCodes.E);
@@ -153,10 +160,17 @@ export class GameScene extends Phaser.Scene {
       this.nightOverlay.setAlpha(phase === 'night' ? 0.45 : 0);
       this.animals.setSleeping(phase === 'night');
       this.hud.updateTime(this.timeManager.day, this.timeManager.season, phase);
+      this.audioManager.playDayNightTransition();
+      if (phase === 'night') {
+        this.audioManager.playNight();
+      } else {
+        this.audioManager.playDay();
+      }
     });
 
     this.events.on('season-changed', ({ season }: { season: Season }) => {
       this.applySeasonModifiers(season);
+      this.audioManager.playSeasonChange();
     });
 
     this.events.on('day-changed', ({ day, season }: { day: number; season: Season }) => {
@@ -194,6 +208,12 @@ export class GameScene extends Phaser.Scene {
       this.hud.updateHint("Can't plant in winter");
       return;
     }
+
+    // Fire SFX at animation start
+    if (tile.status === 'empty')   this.audioManager.playTill();
+    if (tile.status === 'tilled')  this.audioManager.playPlant();
+    if (tile.status === 'planted') this.audioManager.playWater();
+    if (tile.status === 'ready')   this.audioManager.playHarvest();
 
     const animKey = tile.status === 'planted'
       ? `water-${this.player.facing}`
@@ -242,10 +262,17 @@ export class GameScene extends Phaser.Scene {
   }
 
   private openShop(): void {
-    this.shop = new ShopOverlay(this, this.economy, () => {
-      this.shop = null;
-      this.hud.updateGold(this.economy.gold);
-      this.hud.updateSeed(this.economy.selectedCrop);
-    });
+    this.audioManager.playShopOpen();
+    this.shop = new ShopOverlay(
+      this,
+      this.economy,
+      () => {
+        this.shop = null;
+        this.audioManager.playShopClose();
+        this.hud.updateGold(this.economy.gold);
+        this.hud.updateSeed(this.economy.selectedCrop);
+      },
+      () => this.audioManager.playBuy(),
+    );
   }
 }
