@@ -3,7 +3,7 @@ import { CropType, CROPS } from '../data/crops';
 
 // ─── Pure tile logic (no Phaser dependency) ───────────────────────────────────
 
-export type TileStatus = 'empty' | 'tilled' | 'planted' | 'watered' | 'ready';
+export type TileStatus = 'empty' | 'tilled' | 'planted' | 'watered' | 'ready' | 'wilted';
 export type TileAction = 'tilled' | 'planted' | 'watered' | 'harvested' | 'no_seed' | 'none';
 
 export interface TileState {
@@ -30,6 +30,8 @@ export function interactTile(tile: TileState, selectedCrop: CropType | null): In
       const soldCropType = tile.cropType!;
       return { tile: { status: 'empty', cropType: null }, action: 'harvested', soldCropType };
     }
+    case 'wilted':
+      return { tile: { status: 'tilled', cropType: null }, action: 'tilled' };
     default:
       return { tile, action: 'none' };
   }
@@ -135,6 +137,20 @@ export class FarmGrid {
   private updateTileSprites(col: number, row: number, tile: TileState): void {
     const tileImg = this.tileImages[row][col];
     const cropImg = this.cropImages[row][col];
+
+    if (tile.status === 'wilted') {
+      tileImg.setTexture('tileset_tiled_watered', TILLED_FRAME);
+      if (tile.cropType) {
+        const cfg = CROPS[tile.cropType];
+        cropImg
+          .setFrame(cfg.spriteRow * SHEET_COLS + STAGE_PLANTED)
+          .setVisible(true)
+          .setTint(0x666666);
+      } else {
+        cropImg.setVisible(false).clearTint();
+      }
+      return;
+    }
 
     // Background tile texture
     if (tile.status === 'empty') {

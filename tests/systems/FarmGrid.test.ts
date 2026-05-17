@@ -46,4 +46,12 @@ describe('interactTile', () => {
     expect(next.status).toBe('empty');
     expect(next.cropType).toBeNull();
   });
+
+  it('wilted → tilled when interacted, cropType cleared', () => {
+    const tile: TileState = { status: 'wilted', cropType: 'radish' };
+    const { tile: next, action } = interactTile(tile, null);
+    expect(next.status).toBe('tilled');
+    expect(next.cropType).toBeNull();
+    expect(action).toBe('tilled');
+  });
 });
