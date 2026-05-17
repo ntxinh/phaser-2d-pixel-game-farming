@@ -48,6 +48,7 @@ export class AudioManager {
 
   stop(): void {
     if (this.currentMusic) {
+      this.scene.tweens.killTweensOf(this.currentMusic as any);
       this.currentMusic.stop();
       this.currentMusic = null;
     }
