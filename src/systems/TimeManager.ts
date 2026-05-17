@@ -19,6 +19,7 @@ export class TimeManager {
   private elapsed = 0;
 
   update(delta: number): TimeEvent[] {
+    delta = Math.min(delta, DAY_DURATION_MS - 1);
     const events: TimeEvent[] = [];
     this.elapsed += delta;
 

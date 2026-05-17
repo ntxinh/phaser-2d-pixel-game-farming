@@ -50,13 +50,11 @@ describe('TimeManager', () => {
 
   it('emits phase-changed before day-changed on rollover', () => {
     const tm = new TimeManager();
-    tm.update(180_000);
-    const events = tm.update(120_000);
-    const phaseIdx = events.findIndex(e => e.type === 'phase-changed');
-    const dayIdx = events.findIndex(e => e.type === 'day-changed');
-    expect(phaseIdx).toBeGreaterThanOrEqual(0);
-    expect(dayIdx).toBeGreaterThanOrEqual(0);
-    expect(phaseIdx).toBeLessThan(dayIdx);
+    tm.update(180_000); // → night
+    const events = tm.update(120_000); // → day rollover
+    expect(events.map(e => e.type)).toEqual(['phase-changed', 'day-changed']);
+    expect((events[0] as any).phase).toBe('day');
+    expect((events[1] as any).day).toBe(2);
   });
 
   it('emits season-changed:summer after 7 complete days', () => {
@@ -82,10 +80,7 @@ describe('TimeManager', () => {
     }
     tm.update(180_000);
     const events = tm.update(120_000);
-    const seasonIdx = events.findIndex(e => e.type === 'season-changed');
-    const dayIdx = events.findIndex(e => e.type === 'day-changed');
-    expect(seasonIdx).toBeGreaterThanOrEqual(0);
-    expect(seasonIdx).toBeLessThan(dayIdx);
+    expect(events.map(e => e.type)).toEqual(['phase-changed', 'season-changed', 'day-changed']);
   });
 
   it('cycles through all 4 seasons', () => {
